@@ -19,7 +19,7 @@ Serve Python 3.10 o superiore, con nginx e systemd. Punta prima il dominio al VP
 ```sh
 git clone https://github.com/vittoriopolto/riciclone /srv/riciclone
 cd /srv/riciclone
-cp .env.example .env          # imposta RICICLONE_HOST e, se vuoi, RICICLONE_PIN
+cp .env.example .env          # imposta RICICLONE_HOST e RICICLONE_PIN
 ./deploy/aggiorna.sh
 
 cp deploy/riciclone.service /etc/systemd/system/
@@ -30,6 +30,8 @@ ln -s /etc/nginx/sites-available/riciclone /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
 certbot --nginx -d IL-TUO-DOMINIO
 ```
+
+Si entra con un PIN unico, senza account: lo scegli tu in `.env` (meglio 6 cifre) e ogni telefono lo chiede una volta sola, poi lo ricorda per 60 giorni. Senza PIN l'app non parte. Per cambiarlo modifica `.env` e lancia `systemctl restart riciclone`: tutti dovranno inserire quello nuovo.
 
 L'https è necessario: senza, il login con PIN e i moduli non funzionano. Se la porta 8017 è occupata, cambiala in `riciclone.service` e in `nginx.conf`.
 

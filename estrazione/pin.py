@@ -1,4 +1,4 @@
-"""PIN unico e facoltativo per tenere fuori chi trova il link per caso."""
+"""PIN unico, al posto degli account, per tenere fuori chi trova il link."""
 import hashlib
 
 from django.conf import settings

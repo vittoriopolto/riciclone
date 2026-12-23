@@ -3,6 +3,7 @@ import os
 import sys
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -41,6 +42,7 @@ def _secret_key():
 
 SECRET_KEY = _secret_key()
 DEBUG = os.environ.get("RICICLONE_DEBUG", "0") == "1"
+TESTING = "test" in sys.argv
 
 # Dominio pubblico, senza https:// (più domini separati da virgola).
 HOSTS = [h.strip() for h in os.environ.get("RICICLONE_HOST", "").split(",") if h.strip()]
@@ -48,8 +50,10 @@ ALLOWED_HOSTS = ["*"] if DEBUG else ["localhost", "127.0.0.1", *HOSTS]
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in HOSTS]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# Se vuoto, chiunque abbia il link può usare l'app.
-RICICLONE_PIN = os.environ.get("RICICLONE_PIN", "")
+# PIN unico per entrare, al posto degli account. Sul server è obbligatorio.
+RICICLONE_PIN = "" if TESTING else os.environ.get("RICICLONE_PIN", "").strip()
+if not (RICICLONE_PIN or DEBUG or TESTING):
+    raise ImproperlyConfigured("Manca il PIN: scrivi RICICLONE_PIN=... nel file .env")
 
 INSTALLED_APPS = [
     "django.contrib.sessions",
@@ -108,7 +112,7 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
-        if DEBUG or "test" in sys.argv
+        if DEBUG or TESTING
         else "whitenoise.storage.CompressedManifestStaticFilesStorage"
     },
 }
