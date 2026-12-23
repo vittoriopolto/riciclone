@@ -14,20 +14,20 @@ Il vincitore lo sorteggia il server, con la stessa probabilità per tutti quelli
 
 ## Installazione sul VPS
 
-Servono Python 3.10 o superiore, nginx, certbot e systemd. Punta `riciclone.phvitto.app` al VPS, poi, come root:
+Serve un VPS Ubuntu o Debian con Python 3.10 o superiore e Caddy come servizio di sistema. Punta `riciclone.phvitto.app` al VPS, poi:
 
 ```sh
-git clone -b main https://github.com/vittoriopolto/riciclone /srv/riciclone
-/srv/riciclone/deploy/installa.sh
+sudo git clone -b main https://github.com/vittoriopolto/riciclone /srv/riciclone
+sudo /srv/riciclone/deploy/installa.sh
 ```
 
-Dominio e PIN sono già in `.env`. Se cambi dominio, aggiorna anche `deploy/nginx.conf`.
+Lo script avvia l'app sulla porta 8017 e aggiunge il sito in fondo a `/etc/caddy/Caddyfile`, senza toccare gli altri. Prima ne salva una copia in `Caddyfile.prima-di-riciclone`; se Caddy rifiuta la modifica, la annulla. Al certificato https pensa Caddy. Dominio e PIN sono in `.env`.
 
-Si entra con un PIN unico, senza account: sta in `.env` e ogni telefono lo chiede una volta sola, poi lo ricorda per 60 giorni. Senza PIN l'app non parte. Per cambiarlo modifica `.env` e lancia `systemctl restart riciclone`: tutti dovranno inserire quello nuovo.
+Si entra con un PIN unico, senza account: sta in `.env` e ogni telefono lo chiede una volta sola, poi lo ricorda per 60 giorni. Senza PIN l'app non parte. Per cambiarlo modifica `.env` e lancia `sudo systemctl restart riciclone`: tutti dovranno inserire quello nuovo.
 
-L'https è necessario: senza, il login con PIN e i moduli non funzionano. Se la porta 8017 è occupata, cambiala in `riciclone.service` e in `nginx.conf`.
+L'https è necessario: senza, il login con PIN e i moduli non funzionano. Se la porta 8017 è occupata, cambiala in `deploy/riciclone.service` e in `deploy/installa.sh`.
 
-Per aggiornare: `cd /srv/riciclone && git pull && ./deploy/aggiorna.sh`. Database, foto e chiave segreta stanno tutti in `data/`.
+Per aggiornare: `cd /srv/riciclone && sudo git pull && sudo ./deploy/aggiorna.sh`. Database, foto e chiave segreta stanno tutti in `data/`.
 
 ## Sul proprio computer
 
