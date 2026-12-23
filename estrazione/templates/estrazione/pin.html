@@ -1,0 +1,10 @@
+{% extends "estrazione/base.html" %}
+{% block body %}
+<main class="gate"><form class="sheet" method="post">{% csrf_token %}
+  <h1>Riciclone</h1>
+  <div class="field"><label for="pin">PIN della serata</label>
+  <input type="password" inputmode="numeric" id="pin" name="pin" required autofocus autocomplete="current-password">
+  {% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}</div>
+  <div class="actions"><button class="btn">Entra</button></div>
+</form></main>
+{% endblock %}

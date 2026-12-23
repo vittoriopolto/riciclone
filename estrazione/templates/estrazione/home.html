@@ -1,0 +1,47 @@
+{% extends "estrazione/base.html" %}{% load static %}
+{% block body %}
+<div class="home" id="home">
+  <header class="top">
+    <h1>Riciclone</h1>
+    <p class="count"><b><span id="given"></span>/<span id="total"></span></b><span>regali dati</span></p>
+    <a class="gear" href="{% url 'manage' %}" aria-label="Partecipanti e regole">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.8"/><circle cx="9" cy="17" r="2.8"/></svg>
+    </a>
+    <div class="pips" id="pips" aria-hidden="true"></div>
+  </header>
+  <main class="tray" id="tray"><div class="board" id="board"></div></main>
+  <footer class="bottom">
+    <p id="status" role="status"></p>
+    <button class="btn big" id="new" type="button">Nuova estrazione</button>
+    <a class="btn big" id="add" href="{% url 'participant_new' %}" hidden>Aggiungi partecipanti</a>
+  </footer>
+</div>
+
+<section class="stage" id="stage" aria-label="Estrazione" hidden>
+  <div class="raggi"></div>
+  <canvas id="ciclone"></canvas>
+  <div class="bar">
+    <button type="button" id="close" aria-label="Torna alle schede"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <p id="which"></p>
+    <button type="button" id="sound" aria-label="Suoni" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z" fill="currentColor"/><path class="yes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  </div>
+  <div class="ring"><div class="deck" id="deck"></div></div>
+  <div class="setup" id="setup">
+    <label for="power">Quanto forte gira il ciclone?</label>
+    <output class="power" id="power-name" for="power"></output>
+    <input type="range" id="power" min="0" max="100" value="50">
+    <button class="btn big" id="go" type="button">Estrai</button>
+  </div>
+  <div class="result" id="result" aria-live="assertive" hidden>
+    <h2 id="winner"></h2>
+    <p id="prize"></p>
+    <button class="btn big" id="done" type="button">Torna alle schede</button>
+  </div>
+  <div class="sbam" aria-hidden="true">Sbaaam!</div>
+  <canvas id="coriandoli"></canvas>
+</section>
+
+{% csrf_token %}
+{{ state|json_script:"state" }}
+<script type="module" src="{% static 'estrazione/home.js' %}" data-draw="{% url 'draw' %}" id="app"></script>
+{% endblock %}

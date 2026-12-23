@@ -1,0 +1,1 @@
+<span class="face">{% if p.photo %}<img src="{% url 'photo' p.photo.name %}" alt="">{% else %}<span class="initial">{{ p.name|slice:":1"|upper }}</span>{% endif %}</span>

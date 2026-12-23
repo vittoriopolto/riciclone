@@ -1,0 +1,42 @@
+{% extends "estrazione/base.html" %}
+{% block title %}Partecipanti e regole · Riciclone{% endblock %}
+{% block body %}
+<div class="page">
+  <header><h1>Gestione</h1><a class="btn" href="{% url 'home' %}">Alle schede</a></header>
+  {% for m in messages %}<p class="msg {{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
+
+  <section class="sheet">
+    <h2>Partecipanti ({{ participants|length }})</h2>
+    <ul class="list">
+      {% for p in participants %}
+      <li><a href="{% url 'participant_edit' p.pk %}">{% include "estrazione/_face.html" %}<strong>{{ p.name }}</strong><small>{% if not p.photo %}Manca la foto{% else %}Modifica{% endif %}</small></a></li>
+      {% empty %}<li><p>Ancora nessuno. Aggiungi nome e foto di chi gioca.</p></li>{% endfor %}
+    </ul>
+    <div class="actions"><a class="btn" href="{% url 'participant_new' %}">Aggiungi partecipante</a></div>
+  </section>
+
+  <form class="sheet" method="post">
+    {% csrf_token %}
+    <h2>Regole</h2>
+    <div class="field">
+      <label for="id_total_gifts">Regali in totale</label>
+      <input type="number" inputmode="numeric" id="id_total_gifts" name="total_gifts" min="1" max="200" required value="{{ form.total_gifts.value }}">
+      {% for e in form.total_gifts.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    </div>
+    <label class="check"><input type="checkbox" name="repeat_after_first_round" {% if form.repeat_after_first_round.value %}checked{% endif %}>
+      <span>Dal secondo giro si può vincere più volte<small>Se è spento, anche nel secondo giro ognuno vince al massimo un regalo.</small></span></label>
+    <div class="actions"><button class="btn">Salva regole</button></div>
+  </form>
+
+  <section class="sheet">
+    <h2>Regali estratti</h2>
+    {% if draws %}
+    <ul class="list">{% for d in draws %}<li><span class="row"><strong>{{ d.participant.name }}</strong><small>Regalo {{ d.gift_number }}, ore {{ d.created_at|date:"H:i" }}</small></span></li>{% endfor %}</ul>
+    <div class="actions">
+      <form method="post" action="{% url 'undo' %}" style="flex:1 1 180px;display:flex" onsubmit="return confirm('Annullare l\'ultima estrazione?')">{% csrf_token %}<button class="btn light">Annulla l'ultima</button></form>
+      <form method="post" action="{% url 'reset' %}" style="flex:1 1 180px;display:flex" onsubmit="return confirm('Cancellare tutte le estrazioni e ripartire dal regalo 1? I partecipanti restano.')">{% csrf_token %}<button class="btn light">Azzera tutto</button></form>
+    </div>
+    {% else %}<p>Ancora nessuna estrazione.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

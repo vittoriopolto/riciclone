@@ -1,0 +1,36 @@
+{% extends "estrazione/base.html" %}{% load static %}
+{% block title %}{{ participant.name|default:"Nuovo partecipante" }} · Riciclone{% endblock %}
+{% block body %}
+<div class="page">
+  <header><h1>{% if participant %}Modifica scheda{% else %}Nuova scheda{% endif %}</h1><a class="btn" href="{% url 'manage' %}">Indietro</a></header>
+  {% for m in messages %}<p class="msg {{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
+  <form class="sheet" method="post" enctype="multipart/form-data" id="form">
+    {% csrf_token %}
+    <div class="crop">
+      {% if participant.photo %}<img id="current" src="{% url 'photo' participant.photo.name %}" alt="Foto di {{ participant.name }}">
+      {% else %}<span class="none" id="current">Scatta una foto o scegline una dalla galleria</span>{% endif %}
+      <canvas id="crop" width="720" height="720" hidden aria-label="Trascina per centrare il viso"></canvas>
+    </div>
+    <div class="zoom" id="zoom-box" hidden><label for="zoom">Trascina la foto e regola lo zoom</label><input type="range" id="zoom" min="1" max="4" step="0.01" value="1"></div>
+    <div class="actions" style="margin-bottom:18px">
+      <label class="btn light file">Scatta foto<input type="file" accept="image/*" capture="environment" data-pick></label>
+      <label class="btn light file">Dalla galleria<input type="file" accept="image/*" name="photo" id="photo" data-pick></label>
+    </div>
+    <p class="err" id="photo-error" role="alert">{% for e in form.photo.errors %}{{ e }}{% endfor %}</p>
+    <div class="field">
+      <label for="id_name">Nome</label>
+      <input type="text" id="id_name" name="name" maxlength="24" required autocomplete="off" autocapitalize="words" value="{{ form.name.value|default_if_none:'' }}">
+      {% for e in form.name.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    </div>
+    <div class="actions">
+      <button class="btn">Salva</button>
+      {% if not participant %}<button class="btn light" name="another" value="1">Salva e aggiungi un altro</button>{% endif %}
+    </div>
+  </form>
+  {% if participant %}
+  <form method="post" action="{% url 'participant_delete' participant.pk %}" class="sheet" onsubmit="return confirm('Togliere questa persona dal gioco?')">
+    {% csrf_token %}<div class="actions"><button class="btn light">Togli dal gioco</button></div>
+  </form>{% endif %}
+</div>
+<script src="{% static 'estrazione/participant.js' %}"></script>
+{% endblock %}
