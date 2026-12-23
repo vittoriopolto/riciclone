@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prima installazione e aggiornamenti. Da lanciare come root in /srv/riciclone.
+# Dipendenze, database e file statici. Da lanciare come root a ogni aggiornamento.
 set -e
 cd "$(dirname "$0")/.."
 [ -d .venv ] || python3 -m venv .venv

@@ -14,28 +14,20 @@ Il vincitore lo sorteggia il server, con la stessa probabilità per tutti quelli
 
 ## Installazione sul VPS
 
-Serve Python 3.10 o superiore, con nginx e systemd. Punta prima il dominio al VPS, poi, come root:
+Servono Python 3.10 o superiore, nginx, certbot e systemd. Punta `riciclone.phvitto.app` al VPS, poi, come root:
 
 ```sh
-git clone https://github.com/vittoriopolto/riciclone /srv/riciclone
-cd /srv/riciclone
-cp .env.example .env          # imposta RICICLONE_HOST e RICICLONE_PIN
-./deploy/aggiorna.sh
-
-cp deploy/riciclone.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now riciclone
-
-cp deploy/nginx.conf /etc/nginx/sites-available/riciclone    # cambia server_name
-ln -s /etc/nginx/sites-available/riciclone /etc/nginx/sites-enabled/
-nginx -t && systemctl reload nginx
-certbot --nginx -d IL-TUO-DOMINIO
+git clone -b main https://github.com/vittoriopolto/riciclone /srv/riciclone
+/srv/riciclone/deploy/installa.sh
 ```
 
-Si entra con un PIN unico, senza account: lo scegli tu in `.env` (meglio 6 cifre) e ogni telefono lo chiede una volta sola, poi lo ricorda per 60 giorni. Senza PIN l'app non parte. Per cambiarlo modifica `.env` e lancia `systemctl restart riciclone`: tutti dovranno inserire quello nuovo.
+Dominio e PIN sono già in `.env`. Se cambi dominio, aggiorna anche `deploy/nginx.conf`.
+
+Si entra con un PIN unico, senza account: sta in `.env` e ogni telefono lo chiede una volta sola, poi lo ricorda per 60 giorni. Senza PIN l'app non parte. Per cambiarlo modifica `.env` e lancia `systemctl restart riciclone`: tutti dovranno inserire quello nuovo.
 
 L'https è necessario: senza, il login con PIN e i moduli non funzionano. Se la porta 8017 è occupata, cambiala in `riciclone.service` e in `nginx.conf`.
 
-Per aggiornare: `git pull && ./deploy/aggiorna.sh`. Database, foto e chiave segreta stanno tutti in `data/`.
+Per aggiornare: `cd /srv/riciclone && git pull && ./deploy/aggiorna.sh`. Database, foto e chiave segreta stanno tutti in `data/`.
 
 ## Sul proprio computer
 
