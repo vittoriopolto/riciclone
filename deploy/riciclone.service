@@ -3,10 +3,9 @@ Description=Riciclone
 After=network.target
 
 [Service]
-User=www-data
-Group=www-data
-WorkingDirectory=/srv/riciclone
-ExecStart=/srv/riciclone/.venv/bin/gunicorn riciclone.wsgi --workers 1 --threads 8 --no-control-socket --bind 127.0.0.1:8017
+User=@UTENTE@
+WorkingDirectory=@CARTELLA@
+ExecStart=@CARTELLA@/.venv/bin/gunicorn riciclone.wsgi --workers 1 --threads 8 --no-control-socket --bind 127.0.0.1:8017
 Restart=always
 
 [Install]

@@ -1,8 +1,9 @@
 #!/bin/sh
 # Prima installazione su un VPS con Caddy. Si può rilanciare senza danni:
-#   sudo /srv/riciclone/deploy/installa.sh
+#   sudo ~/apps/riciclone/deploy/installa.sh
 set -e
 cd "$(dirname "$0")/.."
+CARTELLA=$(pwd)
 DOMINIO=$(sed -n 's/^RICICLONE_HOST=//p' .env)
 CADDYFILE=${CADDYFILE:-/etc/caddy/Caddyfile}
 
@@ -19,11 +20,28 @@ if ! python3 -c 'import ensurepip, venv' 2>/dev/null; then
     apt-get update -q && apt-get install -y -q python3-venv
 fi
 
+# L'app gira con l'utente che possiede la cartella, mai come root.
+if [ "$(stat -c %U .)" = root ]; then
+    [ -n "$SUDO_USER" ] && [ "$SUDO_USER" != root ] || errore "lancialo con sudo dal tuo utente, non da root."
+    chown -R "$SUDO_USER:" .
+fi
+UTENTE=$(stat -c %U .)
+
+# Se c'era già un'installazione in /srv, ne riprende partecipanti ed estrazioni.
+VECCHIA=/srv/riciclone
+if [ "$CARTELLA" != "$VECCHIA" ] && [ -d "$VECCHIA/data" ] && [ ! -d data ]; then
+    systemctl stop riciclone 2>/dev/null || true
+    cp -R "$VECCHIA/data" data
+    chown -R "$UTENTE:" data
+    echo "Ripresi i dati da $VECCHIA, che ora non serve più."
+fi
+
 ./deploy/aggiorna.sh
 
-cp deploy/riciclone.service /etc/systemd/system/
+sed -e "s|@CARTELLA@|$CARTELLA|" -e "s|@UTENTE@|$UTENTE|" deploy/riciclone.service > /etc/systemd/system/riciclone.service
 systemctl daemon-reload
-systemctl enable --now riciclone
+systemctl enable riciclone
+systemctl restart riciclone
 curl -fs -o /dev/null --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8017/entra/ ||
     errore "l'app non risponde. Mandami l'output di: journalctl -u riciclone -n 40"
 
