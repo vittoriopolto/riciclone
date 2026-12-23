@@ -24,7 +24,7 @@ fi
 cp deploy/riciclone.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now riciclone
-curl -fsS -o /dev/null --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8017/entra/ ||
+curl -fs -o /dev/null --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8017/entra/ ||
     errore "l'app non risponde. Mandami l'output di: journalctl -u riciclone -n 40"
 
 # Aggiunge il sito in fondo al Caddyfile, senza toccare quelli già presenti.
