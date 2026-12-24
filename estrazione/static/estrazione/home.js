@@ -165,6 +165,18 @@ async function askServer() {
   return data;
 }
 
+const DURATION = 8500; // dal tocco su Estrai allo sbaaam, qualunque sia l'intensità
+const PAUSE = calm ? 400 : 900, FALL = calm ? 0 : 320;
+
+/** Quanto resta su ogni scheda. L'intensità decide quante ne passano, non il tempo totale. */
+function rhythm(power, total) {
+  const fast = calm ? 700 : 260 - power * 205, slow = 850, brake = calm ? 1 : 2 + power * 5;
+  const count = Math.round(total / (fast + (slow - fast) / (brake + 1)));
+  const delays = Array.from({ length: count }, (_, i) => fast + (slow - fast) * Math.pow(i / (count - 1), brake));
+  const scale = total / delays.reduce((a, b) => a + b);
+  return delays.map((d) => d * scale);
+}
+
 /** Volti da mostrare, in ordine: mai due uguali di fila e mai il vincitore per penultimo. */
 function lineup(ids, winner, count) {
   const order = [];
@@ -186,6 +198,7 @@ function lineup(ids, winner, count) {
 }
 
 async function extract() {
+  const tapped = performance.now();
   sounds.unlock();
   $("go").disabled = true; $("go").textContent = "Si parte…";
   const before = state, power = slider.value / 100;
@@ -207,13 +220,14 @@ async function extract() {
   show("spin");
   await Promise.all([...deck.querySelectorAll("img")].map((img) => img.decode().catch(() => {})));
 
-  // Più forte lo spin, più schede passano e più lunga è la frenata.
-  const ticks = calm ? 7 : Math.round(16 + power * 44);
-  const fast = calm ? 380 : 115 - power * 50, slow = 760 + power * 320;
+  // Il tempo perso in rete si recupera qui, senza però bruciare l'animazione.
+  let next = performance.now();
+  const delays = rhythm(power, Math.max(6000, tapped + DURATION - PAUSE - FALL - next));
+  const ticks = delays.length;
   const order = lineup(faces.map((p) => p.id), result.winner, ticks);
   let shown = null;
   for (let i = 0; i < ticks; i++) {
-    const p = i / (ticks - 1), brake = Math.pow(p, 3.4), delay = fast + (slow - fast) * brake;
+    const p = i / (ticks - 1), delay = delays[i], brake = Math.min(1, delay / 850);
     const card = cards.get(order[i]);
     shown?.classList.remove("on", "tac");
     card.style.setProperty("--t", `${Math.min(230, delay * 0.8)}ms`);
@@ -222,16 +236,17 @@ async function extract() {
     cyclone.power = power * (1 - p) + 0.05;
     sounds.tac(brake);
     navigator.vibrate?.(8 + 22 * brake);
-    await wait(delay);
+    next += delay; // scadenze assolute: i ritardi dei timer non si sommano
+    await wait(next - performance.now());
   }
   stage.classList.add("attesa");
-  await wait(calm ? 400 : 900);
+  await wait(PAUSE);
   stage.classList.remove("attesa");
 
   shown.classList.remove("on", "tac");
   cards.get(result.winner).classList.add("on");
   stage.classList.add("bam");
-  await wait(calm ? 0 : 320); // la scheda sta cadendo
+  await wait(FALL); // la scheda sta cadendo
   sounds.sbam();
   navigator.vibrate?.([90, 40, 160]);
   stage.classList.add("urto", "scritta");
