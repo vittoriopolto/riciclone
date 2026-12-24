@@ -45,6 +45,7 @@ export class Cyclone {
     this.frame = requestAnimationFrame(loop);
   }
   stop() { cancelAnimationFrame(this.frame); this.frame = 0; }
+  clear() { this.stop(); fit(this.canvas); }
   // Area (rispetto allo schermo) in cui sta l'imbuto.
   place(box) { this.box = box; }
   draw() {

@@ -31,7 +31,7 @@
   <section class="sheet">
     <h2>Regali estratti</h2>
     {% if draws %}
-    <ul class="list">{% for d in draws %}<li><span class="row"><strong>{{ d.participant.name }}</strong><small>Regalo {{ d.gift_number }}, ore {{ d.created_at|date:"H:i" }}</small></span></li>{% endfor %}</ul>
+    <ul class="list">{% for d in draws %}<li><span class="row"><strong>{{ d.participant.name }}</strong><small>Regalo {{ d.gift_number }}{% if d.owner %} di {{ d.owner.name }}{% endif %}, ore {{ d.created_at|date:"H:i" }}</small></span></li>{% endfor %}</ul>
     <div class="actions">
       <form method="post" action="{% url 'undo' %}" style="flex:1 1 180px;display:flex" onsubmit="return confirm('Annullare l\'ultima estrazione?')">{% csrf_token %}<button class="btn light">Annulla l'ultima</button></form>
       <form method="post" action="{% url 'reset' %}" style="flex:1 1 180px;display:flex" onsubmit="return confirm('Cancellare tutte le estrazioni e ripartire dal regalo 1? I partecipanti restano.')">{% csrf_token %}<button class="btn light">Azzera tutto</button></form>

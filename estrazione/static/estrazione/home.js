@@ -6,8 +6,8 @@ const stage = $("stage"), deck = $("deck"), slider = $("power");
 const cyclone = new Cyclone($("ciclone"));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let state = JSON.parse($("state").textContent);
-let phase = "home"; // home, setup, spin, result
-let token = null, stopBurst = () => {};
+let phase = "home"; // home, owner, setup, spin, result
+let token = null, owner = null, stopBurst = () => {};
 
 /* ---------- Schede ---------- */
 const ruler = document.createElement("canvas").getContext("2d");
@@ -18,8 +18,8 @@ function fitText(el, width, max, font) {
 }
 const sizeName = (el, width) => fitText(el, width * 0.86, width * 0.185, "700 100px Barlow, 'Arial Narrow', sans-serif");
 
-function tile(person) {
-  const el = document.createElement("div");
+function tile(person, tag = "div") {
+  const el = document.createElement(tag);
   el.className = "tile"; el.dataset.id = person.id;
   const face = document.createElement("div"), name = document.createElement("div");
   face.className = "face"; name.className = "name"; name.textContent = person.name;
@@ -84,8 +84,8 @@ function render(justWon) {
 }
 
 // Sceglie quante colonne servono perché le schede siano più grandi possibile.
-function layout() {
-  const tray = $("tray"), css = getComputedStyle(tray), n = state.participants.length;
+function layout(tray = $("tray"), board = $("board")) {
+  const css = getComputedStyle(tray), n = state.participants.length;
   if (!n) return;
   const w = tray.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   const h = tray.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
@@ -96,8 +96,8 @@ function layout() {
     best = Math.max(best, Math.min((w - gap * (cols - 1)) / cols, (h - gap * rows) / rows / 1.33));
   }
   best = Math.floor(Math.min(320, Math.max(66, best)) - 0.5);
-  $("board").style.setProperty("--gap", `${gap}px`);
-  for (const el of $("board").children) {
+  board.style.setProperty("--gap", `${gap}px`);
+  for (const el of board.children) {
     el.style.setProperty("--w", `${best}px`);
     sizeName(el.querySelector(".name"), best);
   }
@@ -105,6 +105,7 @@ function layout() {
 
 function layoutStage() {
   if (stage.hidden) return;
+  if (phase === "owner") return layout($("owners-tray"), $("owners"));
   const ring = document.querySelector(".ring").getBoundingClientRect();
   cyclone.place(phase === "setup" ? ring : { left: 0, top: 0, width: innerWidth, height: innerHeight });
   const w = Math.floor(Math.min(ring.width * 0.8, (ring.height * 0.9) / 1.33, 420));
@@ -130,11 +131,16 @@ function show(next) {
   stage.hidden = next === "home";
   $("home").inert = next !== "home";
   $("setup").hidden = next !== "setup";
-  $("result").hidden = next === "setup";
-  $("close").style.visibility = next === "setup" ? "" : "hidden";
+  $("picker").hidden = next !== "owner";
+  document.querySelector(".ring").hidden = next === "owner";
+  $("result").hidden = next === "setup" || next === "owner";
+  $("close").style.visibility = next === "setup" || next === "owner" ? "" : "hidden";
+  $("close").ariaLabel = next === "setup" ? "Cambia di chi è il regalo" : "Torna alle schede";
+  stage.classList.toggle("indietro", next === "setup");
   stage.classList.toggle("gira-schede", next === "spin" || next === "result");
-  if (next === "home") cyclone.stop();
-  else { layoutStage(); cyclone.start(); }
+  if (next !== "home") layoutStage();
+  if (next === "setup" || next === "spin") cyclone.start();
+  else cyclone.clear();
 }
 
 function open() {
@@ -142,9 +148,31 @@ function open() {
   token = crypto.randomUUID ? crypto.randomUUID() : uuid();
   stage.className = "stage";
   deck.replaceChildren();
+  chooseOwner(); keepAwake();
+}
+
+function chooseOwner() {
   $("which").textContent = `Regalo ${state.given + 1}`;
-  $("go").disabled = false; $("go").textContent = "Estrai";
-  show("setup"); showPower(); keepAwake();
+  // Se in gioco resta una persona sola, il suo regalo può andare solo a lei:
+  // si accetta per l'ultimissimo, altrimenti si parte da quello di un altro.
+  const stuck = state.pool.length === 1 && state.given + 1 < state.total ? state.pool[0] : null;
+  $("picker-note").hidden = stuck === null;
+  $("owners").replaceChildren(...state.participants.map((p) => {
+    const el = tile(p, "button");
+    el.type = "button";
+    if (p.id === stuck) {
+      el.disabled = true; el.classList.add("out");
+      $("picker-note").textContent = `In questo giro resta solo ${p.name}: il suo regalo si estrae dopo.`;
+    }
+    el.onclick = () => {
+      owner = p;
+      $("which").textContent = `Regalo ${state.given + 1} di ${p.name}`;
+      $("go").disabled = false; $("go").textContent = "Estrai";
+      show("setup"); showPower();
+    };
+    return el;
+  }));
+  show("owner");
 }
 
 // Fuori da https randomUUID non c'è (per esempio provando l'app in rete locale).
@@ -157,6 +185,7 @@ function uuid() {
 async function askServer() {
   const body = new FormData();
   body.set("token", token);
+  body.set("owner", owner.id);
   body.set("csrfmiddlewaretoken", document.querySelector("[name=csrfmiddlewaretoken]").value);
   const response = await fetch($("app").dataset.draw, { method: "POST", body });
   const data = await response.json();
@@ -203,6 +232,7 @@ async function extract() {
   const duration = SHORTEST + Math.random() * (LONGEST - SHORTEST);
   sounds.unlock();
   $("go").disabled = true; $("go").textContent = "Si parte…";
+  $("close").style.visibility = "hidden"; // da qui il proprietario non si cambia più
   const before = state, power = slider.value / 100;
   let result;
   try {
@@ -214,11 +244,11 @@ async function extract() {
     return;
   }
   const people = state.participants;
-  const inPlay = people.filter((p) => before.pool.includes(p.id));
+  const inPlay = people.filter((p) => before.pool.includes(p.id) && p.id !== owner.id);
   const faces = inPlay.length > 1 ? inPlay : people;
   const cards = new Map(people.map((p) => [p.id, tile(p)]));
   deck.replaceChildren(...cards.values());
-  $("which").textContent = `Regalo ${result.gift}`;
+  $("which").textContent = `Regalo ${result.gift} di ${owner.name}`;
   show("spin");
   await Promise.all([...deck.querySelectorAll("img")].map((img) => img.decode().catch(() => {})));
 
@@ -252,7 +282,7 @@ async function extract() {
   sounds.sbam();
   navigator.vibrate?.([90, 40, 160]);
   stage.classList.add("urto", "scritta");
-  cyclone.stop(); cyclone.canvas.getContext("2d").clearRect(0, 0, 9999, 9999);
+  cyclone.clear();
   const box = deck.getBoundingClientRect();
   stopBurst = burst($("coriandoli"), box.left + box.width / 2, box.top + box.height / 2);
   await wait(550);
@@ -262,7 +292,7 @@ async function extract() {
   const winner = people.find((p) => p.id === result.winner);
   $("winner").textContent = winner.name;
   fitText($("winner"), $("result").clientWidth * 0.96, 58, "400 100px Shrikhand, Georgia, serif");
-  let prize = `vince il regalo ${result.gift}`;
+  let prize = `vince il regalo di ${owner.name}`;
   if (state.finished) prize += ". Era l'ultimo: buon Natale!";
   else if (before.round === 1 && state.round === 2) prize += ". Ora tutti di nuovo in gioco!";
   $("prize").textContent = prize;
@@ -287,12 +317,12 @@ function showSound() {
 }
 $("new").onclick = open;
 $("go").onclick = extract;
-$("close").onclick = () => show("home");
+$("close").onclick = () => (phase === "setup" ? chooseOwner() : show("home"));
 $("sound").onclick = () => { sounds.toggle(); showSound(); };
 slider.oninput = showPower;
-addEventListener("keydown", (e) => { if (e.key === "Escape" && phase === "setup") show("home"); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && $("close").style.visibility !== "hidden" && phase !== "home") $("close").click(); });
 addEventListener("resize", () => { layout(); layoutStage(); });
 addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 document.addEventListener("visibilitychange", () => { if (lock && !document.hidden) keepAwake(); });
 showSound(); render();
-document.fonts.load("700 20px Barlow").then(layout);
+document.fonts.load("700 20px Barlow").then(() => layout());

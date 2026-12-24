@@ -26,7 +26,8 @@ def draw(request):
     except ValueError:
         return JsonResponse({"error": "Richiesta non valida."}, status=400)
     try:
-        result = draw_next(token)
+        owner = request.POST.get("owner", "")
+        result = draw_next(token, int(owner) if owner.isdecimal() else None)
     except DrawError as e:
         return JsonResponse({"error": str(e), "state": get_state()}, status=409)
     return JsonResponse(
@@ -54,7 +55,7 @@ def manage(request):
     return render(request, "estrazione/manage.html", {
         "form": form,
         "participants": Participant.objects.prefetch_related("draws"),
-        "draws": Draw.objects.select_related("participant"),
+        "draws": Draw.objects.select_related("participant", "owner"),
     })
 
 

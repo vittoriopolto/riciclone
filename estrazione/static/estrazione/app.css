@@ -106,10 +106,21 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
   padding: calc(12px + env(safe-area-inset-top)) var(--lato) calc(22px + env(safe-area-inset-bottom));
 }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.bar, .setup, .ring, .result { position: relative; }
+.bar, .picker, .setup, .ring, .result { position: relative; }
 .stage canvas#coriandoli { z-index: 6; }
 .bar { display: flex; justify-content: space-between; align-items: center; min-height: 48px; z-index: 3; }
-.bar p { margin: 0; font: 400 24px/1 var(--festa); color: var(--oro); }
+.bar { gap: 10px; }
+.bar p { margin: 0; font: 400 24px/1.2 var(--festa); color: var(--oro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bar button { flex: none; }
+.stage .back, .stage.indietro .x { display: none; }
+.stage.indietro .back { display: inline; }
+.picker { grid-row: 2 / -1; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.picker h2 { font-size: clamp(28px, 8vw, 44px); margin-top: 6px; }
+.picker p { margin: 8px 0 0; }
+.picker .tray { grid-row: 3; padding: 12px 0; }
+button.tile { border: 0; font-family: inherit; display: block; }
+button.tile:active { transform: translateY(3px); }
+button.tile:disabled { cursor: default; }
 .bar button { width: 48px; height: 48px; border: 0; border-radius: 12px; background: #fff1; display: grid; place-items: center; }
 .bar svg { width: 26px; height: 26px; }
 .setup { display: grid; gap: 14px; justify-items: center; width: min(100%, 520px); margin: 0 auto; }

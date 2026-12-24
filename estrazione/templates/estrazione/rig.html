@@ -4,7 +4,7 @@
   <header><h1>Forzatura</h1><a class="btn" href="{% url 'home' %}">Alle schede</a></header>
   <section class="sheet" id="live">
     <h2>{% if state.finished %}Regali finiti{% else %}Prossimo: regalo {{ next_gift }}{% endif %}</h2>
-    <p>Chi è prenotato non esce finché non tocchi "Fai uscire adesso".
+    <p>Chi è prenotato non esce finché non tocchi "Fai uscire adesso". Nessuno vince il regalo che ha portato: se tocca al suo, esce a quello dopo.
       {% if only_held and not state.finished %}<strong>In questo giro restano solo prenotati: al prossimo regalo ne esce uno comunque.</strong>
       {% else %}Se in un giro restano solo prenotati, ne esce uno comunque.{% endif %}</p>
     <ul class="list rig">
@@ -12,7 +12,7 @@
       <li class="{% if p.next_up %}next{% elif p.held %}held{% endif %}">
         <form method="post" class="row">{% csrf_token %}<input type="hidden" name="id" value="{{ p.pk }}">
           {% include "estrazione/_face.html" %}
-          <strong>{{ p.name }}<small>{% if p.next_up %}Esce alla prossima estrazione{% elif p.held %}Prenotato{% if not p.in_play %}, ha già vinto in questo giro{% endif %}{% elif not p.in_play %}Ha già vinto in questo giro{% else %}In gioco{% endif %}</small></strong>
+          <strong>{{ p.name }}<small>{% if p.next_up %}Esce al prossimo regalo non suo{% elif p.held %}Prenotato{% if not p.in_play %}, ha già vinto in questo giro{% endif %}{% elif not p.in_play %}Ha già vinto in questo giro{% else %}In gioco{% endif %}</small></strong>
           <span class="do">
             {% if p.next_up %}<button class="btn light" name="action" value="cancel">Annulla</button>
             {% else %}

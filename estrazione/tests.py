@@ -1,4 +1,5 @@
 import io
+import random
 import tempfile
 import uuid
 from collections import Counter
@@ -17,8 +18,19 @@ def people(n):
     return [Participant.objects.create(name=f"P{i}") for i in range(n)]
 
 
+def outsider():
+    """Un proprietario che non è fra quelli in gioco, se c'è; altrimenti uno a caso."""
+    state = get_state()
+    ids = [p["id"] for p in state["participants"]]
+    return next((pk for pk in ids if pk not in state["pool"]), random.choice(ids))
+
+
+def draw_one(owner=None):
+    return draw_next(uuid.uuid4(), owner or outsider()).participant_id
+
+
 def draw_all(n):
-    return [draw_next(uuid.uuid4()).participant_id for _ in range(n)]
+    return [draw_one() for _ in range(n)]
 
 
 class RuleTests(TestCase):
@@ -32,7 +44,7 @@ class RuleTests(TestCase):
         self.assertEqual(len(set(last)), 6)
         self.assertTrue(get_state()["finished"])
         with self.assertRaises(DrawError):
-            draw_next(uuid.uuid4())
+            draw_one()
         self.assertEqual(Draw.objects.count(), 16)
 
     def test_repeats_allowed_only_after_first_round(self):
@@ -52,24 +64,62 @@ class RuleTests(TestCase):
     def test_needs_two_people(self):
         people(1)
         with self.assertRaises(DrawError):
-            draw_next(uuid.uuid4())
+            draw_one()
 
     def test_draw_is_spread_evenly(self):
         ids = [p.pk for p in people(4)]
         wins = Counter()
         for _ in range(400):
-            wins[draw_next(uuid.uuid4()).participant_id] += 1
+            wins[draw_one(ids[0])] += 1
             Draw.objects.all().delete()
-        for pk in ids:
+        self.assertEqual(wins[ids[0]], 0)
+        for pk in ids[1:]:
             self.assertGreater(wins[pk], 50)
+
+
+class OwnerTests(TestCase):
+    def test_thirteen_people_never_win_their_own(self):
+        for _ in range(15):
+            Participant.objects.all().delete()
+            ids = [p.pk for p in people(13)]
+            gifts = ids + random.sample(ids, 3)
+            random.shuffle(gifts)
+            while gifts:
+                pool = get_state()["pool"]
+                if len(pool) == 1 and gifts[0] == pool[0] and len(gifts) > 1:
+                    with self.assertRaises(DrawError):
+                        draw_one(gifts[0])
+                    other = next((g for g in gifts if g != pool[0]), None)
+                    if other is None:
+                        break  # restano solo regali suoi
+                    gifts.remove(other)
+                    gifts.insert(0, other)
+                owner = gifts.pop(0)
+                if gifts:
+                    self.assertNotEqual(draw_one(owner), owner)
+                else:
+                    draw_one(owner)
+            Draw.objects.all().delete()
+
+    def test_very_last_gift_goes_to_whoever_is_left(self):
+        Config.objects.create(pk=1, total_gifts=2)
+        a, b = [p.pk for p in people(2)]
+        self.assertEqual(draw_one(a), b)
+        self.assertEqual(draw_one(a), a)
+
+    def test_owner_is_required(self):
+        people(3)
+        r = self.client.post(reverse("draw"), {"token": uuid.uuid4()})
+        self.assertEqual(r.status_code, 409)
+        self.assertIn("ricarica", r.json()["error"])
 
 
 class ViewTests(TestCase):
     def test_same_token_draws_once(self):
-        people(3)
+        owner = people(3)[0].pk
         token = str(uuid.uuid4())
-        a = self.client.post(reverse("draw"), {"token": token}).json()
-        b = self.client.post(reverse("draw"), {"token": token}).json()
+        a = self.client.post(reverse("draw"), {"token": token, "owner": owner}).json()
+        b = self.client.post(reverse("draw"), {"token": token, "owner": owner}).json()
         self.assertEqual((a["winner"], a["gift"]), (b["winner"], b["gift"]))
         self.assertEqual(Draw.objects.count(), 1)
 
@@ -147,6 +197,14 @@ class RigTests(TestCase):
         self.act(ids[3], "hold")
         self.assertEqual(draw_all(10)[-1], ids[3])
         self.assertNotIn(ids[3], draw_all(6))
+
+    def test_next_waits_when_the_gift_is_their_own(self):
+        ids = [p.pk for p in people(5)]
+        self.act(ids[0], "hold")
+        self.act(ids[0], "next")
+        self.assertNotEqual(draw_one(ids[0]), ids[0])
+        self.assertTrue(Participant.objects.get(pk=ids[0]).next_up)
+        self.assertEqual(draw_one(ids[1]), ids[0])
 
     def test_only_one_next_and_cancel(self):
         a, b = [p.pk for p in people(2)]

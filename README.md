@@ -6,7 +6,9 @@ Estrazione dei regali di Natale, pensata per telefono e tablet. Le schede dei pa
 
 1. Dall'icona in alto a destra aggiungi i partecipanti: nome e foto, scattata al momento o presa dalla galleria.
 2. Nella stessa pagina controlla i regali in totale (di partenza 16).
-3. Nella homepage: **Nuova estrazione**, scegli l'intensità, **Estrai**.
+3. Nella homepage: **Nuova estrazione**, tocca chi ha portato il regalo, scegli l'intensità, **Estrai**.
+
+Chi ha portato un regalo non può vincerlo, tranne se è l'ultimo e in gioco resta solo quella persona. Se succede prima, l'app fa scegliere il regalo di un altro.
 
 Nel primo giro chi ha già vinto è sfocato e barrato. Quando hanno vinto tutti si riparte tutti in gioco per i regali che restano. Anche nel secondo giro ognuno vince al massimo una volta; per permettere più vittorie c'è un'opzione nelle regole. "Annulla l'ultima" e "Azzera tutto" servono per le prove prima della serata.
 

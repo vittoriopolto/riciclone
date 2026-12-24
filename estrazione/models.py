@@ -39,6 +39,10 @@ class Participant(models.Model):
 class Draw(models.Model):
     gift_number = models.PositiveSmallIntegerField(unique=True)
     participant = models.ForeignKey(Participant, on_delete=models.PROTECT, related_name="draws")
+    # Chi ha portato il regalo. Vuoto nelle estrazioni fatte prima di questa regola.
+    owner = models.ForeignKey(
+        Participant, on_delete=models.SET_NULL, null=True, related_name="brought",
+    )
     # Generato dal telefono: se la rete cade e la richiesta riparte, il
     # sorteggio non si ripete.
     token = models.UUIDField(unique=True, default=uuid.uuid4)
@@ -96,6 +100,14 @@ def get_state():
     }
 
 
+def without_owner(state, owner_id):
+    """Chi può vincere un regalo portato da owner_id: tutti quelli in gioco tranne lui."""
+    others = [pk for pk in state["pool"] if pk != owner_id]
+    if others or state["given"] + 1 >= state["total"]:
+        return others or state["pool"]  # l'ultimissimo regalo va a chi resta
+    raise DrawError("In questo giro resta solo chi ha portato il regalo: scegline uno di un altro.")
+
+
 def pick_winner(pool):
     """Sorteggia fra chi è in gioco, rispettando le scelte fatte in /forzatura/."""
     players = Participant.objects.filter(pk__in=pool)
@@ -111,7 +123,7 @@ def pick_winner(pool):
 
 
 @transaction.atomic
-def draw_next(token):
+def draw_next(token, owner_id):
     """Sorteggia il prossimo regalo. Lo stesso token dà sempre lo stesso esito."""
     already = Draw.objects.filter(token=token).first()
     if already:
@@ -121,8 +133,11 @@ def draw_next(token):
         raise DrawError("Servono almeno due partecipanti.")
     if state["finished"]:
         raise DrawError("I regali sono finiti!")
+    if owner_id not in [p["id"] for p in state["participants"]]:
+        raise DrawError("Scegli di chi è il regalo. Se non lo vedi, ricarica la pagina.")
     return Draw.objects.create(
+        owner_id=owner_id,
         gift_number=state["given"] + 1,
-        participant_id=pick_winner(state["pool"]),
+        participant_id=pick_winner(without_owner(state, owner_id)),
         token=token,
     )

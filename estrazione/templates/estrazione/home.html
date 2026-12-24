@@ -21,9 +21,14 @@
   <div class="raggi"></div>
   <canvas id="ciclone"></canvas>
   <div class="bar">
-    <button type="button" id="close" aria-label="Torna alle schede"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <button type="button" id="close" aria-label="Torna alle schede"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path class="x" d="M5 5l14 14M19 5 5 19"/><path class="back" d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
     <p id="which"></p>
     <button type="button" id="sound" aria-label="Suoni" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z" fill="currentColor"/><path class="yes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  </div>
+  <div class="picker" id="picker">
+    <h2>Di chi è il regalo?</h2>
+    <p id="picker-note" hidden></p>
+    <div class="tray" id="owners-tray"><div class="board" id="owners"></div></div>
   </div>
   <div class="ring"><div class="deck" id="deck"></div></div>
   <div class="setup" id="setup">
