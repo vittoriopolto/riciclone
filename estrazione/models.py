@@ -25,6 +25,9 @@ class Participant(models.Model):
     name = models.CharField("Nome", max_length=24)
     photo = models.ImageField("Foto", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Pagina /forzatura/. Non compaiono mai in get_state(), che arriva al browser.
+    held = models.BooleanField(default=False)
+    next_up = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["created_at", "pk"]
@@ -93,6 +96,20 @@ def get_state():
     }
 
 
+def pick_winner(pool):
+    """Sorteggia fra chi è in gioco, rispettando le scelte fatte in /forzatura/."""
+    players = Participant.objects.filter(pk__in=pool)
+    chosen = players.filter(next_up=True).first()
+    if chosen:
+        chosen.held = chosen.next_up = False
+        chosen.save(update_fields=["held", "next_up"])
+        return chosen.pk
+    free = list(players.filter(held=False).values_list("pk", flat=True))
+    # Se nel giro restano solo prenotati ne esce uno: far vincere qualcuno che
+    # sulle schede è già barrato si noterebbe.
+    return secrets.choice(free or pool)
+
+
 @transaction.atomic
 def draw_next(token):
     """Sorteggia il prossimo regalo. Lo stesso token dà sempre lo stesso esito."""
@@ -106,6 +123,6 @@ def draw_next(token):
         raise DrawError("I regali sono finiti!")
     return Draw.objects.create(
         gift_number=state["given"] + 1,
-        participant_id=secrets.choice(state["pool"]),
+        participant_id=pick_winner(state["pool"]),
         token=token,
     )

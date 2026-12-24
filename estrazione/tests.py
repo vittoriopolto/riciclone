@@ -124,13 +124,61 @@ class ViewTests(TestCase):
         self.assertEqual(self.client.get("/foto/secret_key").status_code, 404)
 
 
+class RigTests(TestCase):
+    def act(self, pk, action):
+        self.assertRedirects(self.client.post(reverse("rig"), {"id": pk, "action": action}), reverse("rig"))
+
+    def test_held_never_wins_until_told(self):
+        for _ in range(20):
+            Participant.objects.all().delete()
+            ids = [p.pk for p in people(10)]
+            self.act(ids[0], "hold")
+            self.assertNotIn(ids[0], draw_all(6))
+            self.act(ids[0], "next")
+            self.assertEqual(draw_all(1), [ids[0]])
+            person = Participant.objects.get(pk=ids[0])
+            self.assertFalse(person.held or person.next_up)
+            draw_all(9)
+            self.assertTrue(get_state()["finished"])
+            Draw.objects.all().delete()
+
+    def test_last_one_in_the_round_comes_out_and_stays_held(self):
+        ids = [p.pk for p in people(10)]
+        self.act(ids[3], "hold")
+        self.assertEqual(draw_all(10)[-1], ids[3])
+        self.assertNotIn(ids[3], draw_all(6))
+
+    def test_only_one_next_and_cancel(self):
+        a, b = [p.pk for p in people(2)]
+        self.act(a, "next")
+        self.act(b, "next")
+        self.assertEqual(list(Participant.objects.filter(next_up=True).values_list("pk", flat=True)), [b])
+        self.act(b, "cancel")
+        self.assertFalse(Participant.objects.filter(next_up=True).exists())
+
+    def test_cannot_force_who_already_won_this_round(self):
+        people(3)
+        winner = draw_all(1)[0]
+        self.act(winner, "next")
+        self.assertFalse(Participant.objects.get(pk=winner).next_up)
+
+    def test_nothing_shows_elsewhere(self):
+        ids = [p.pk for p in people(3)]
+        before = get_state()
+        self.act(ids[0], "hold")
+        self.act(ids[1], "next")
+        self.assertEqual(get_state(), before)
+        for url in (reverse("home"), reverse("manage")):
+            self.assertNotContains(self.client.get(url), "forzatura")
+
+
 @override_settings(RICICLONE_PIN="2512")
 class PinTests(TestCase):
     def setUp(self):
         cache.clear()
 
     def test_everything_is_behind_the_pin(self):
-        for url in ("/", "/gestione/", "/foto/x.jpg"):
+        for url in ("/", "/gestione/", "/forzatura/", "/foto/x.jpg"):
             self.assertRedirects(self.client.get(url), reverse("pin"))
         self.client.post(reverse("pin"), {"pin": "0000"})
         self.assertEqual(self.client.get("/").status_code, 302)

@@ -3,6 +3,7 @@ import uuid
 
 from django.conf import settings
 from django.contrib import messages
+from django.db import transaction
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
@@ -94,6 +95,35 @@ def reset(request):
     Draw.objects.all().delete()
     messages.success(request, "Estrazioni azzerate: si riparte dal regalo 1.")
     return redirect("manage")
+
+
+@transaction.atomic
+def rig(request):
+    if request.method == "POST":
+        person = get_object_or_404(Participant, pk=request.POST.get("id") or 0)
+        action = request.POST.get("action")
+        if action in ("hold", "free"):
+            person.held = action == "hold"
+            person.next_up = False
+        elif action == "next" and person.pk in get_state()["pool"]:
+            Participant.objects.update(next_up=False)
+            person.next_up = True
+        elif action == "cancel":
+            person.next_up = False
+        person.save(update_fields=["held", "next_up"])
+        return redirect("rig")
+    state = get_state()
+    people = list(Participant.objects.all())
+    in_play = [p for p in people if p.pk in state["pool"]]
+    for p in people:
+        p.in_play = p in in_play
+    only_held = in_play and all(p.held for p in in_play) and not any(p.next_up for p in in_play)
+    return render(request, "estrazione/rig.html", {
+        "people": people,
+        "state": state,
+        "next_gift": state["given"] + 1,
+        "only_held": only_held,
+    })
 
 
 def pin(request):

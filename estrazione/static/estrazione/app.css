@@ -228,3 +228,13 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 @media (prefers-reduced-motion: reduce) {
   .stage.urto, .stage.attesa .deck, .stage.bam .raggi, .deck .tile.tac, .stage.bam .deck .on { animation: none; }
 }
+
+/* ---------- Forzatura ---------- */
+.rig .row { flex-wrap: wrap; padding: 12px 8px; }
+.rig strong { min-width: 120px; }
+.rig strong small { display: block; font-weight: 500; }
+.rig .do { display: flex; gap: 10px; flex: 1 1 280px; }
+.rig .do .btn { flex: 1; padding-inline: 10px; line-height: 1.1; }
+.rig .held { background: #f1dfb4; }
+.rig .next { background: #cfe3d2; }
+.rig .held small, .rig .next small { color: var(--inchiostro); }

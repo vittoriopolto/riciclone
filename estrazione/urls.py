@@ -12,6 +12,7 @@ urlpatterns = [
     path("gestione/<int:pk>/elimina/", views.participant_delete, name="participant_delete"),
     path("gestione/annulla/", views.undo, name="undo"),
     path("gestione/azzera/", views.reset, name="reset"),
+    path("forzatura/", views.rig, name="rig"),
     path("entra/", views.pin, name="pin"),
     path("manifest.webmanifest", views.manifest, name="manifest"),
 ]
