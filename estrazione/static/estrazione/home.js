@@ -165,7 +165,8 @@ async function askServer() {
   return data;
 }
 
-const DURATION = 8500; // dal tocco su Estrai allo sbaaam, qualunque sia l'intensità
+// Dal tocco su Estrai allo sbaaam: a caso ogni volta, qualunque sia l'intensità.
+const SHORTEST = 6000, LONGEST = 8000;
 const PAUSE = calm ? 400 : 900, FALL = calm ? 0 : 320;
 
 /** Quanto resta su ogni scheda. L'intensità decide quante ne passano, non il tempo totale. */
@@ -199,6 +200,7 @@ function lineup(ids, winner, count) {
 
 async function extract() {
   const tapped = performance.now();
+  const duration = SHORTEST + Math.random() * (LONGEST - SHORTEST);
   sounds.unlock();
   $("go").disabled = true; $("go").textContent = "Si parte…";
   const before = state, power = slider.value / 100;
@@ -222,7 +224,7 @@ async function extract() {
 
   // Il tempo perso in rete si recupera qui, senza però bruciare l'animazione.
   let next = performance.now();
-  const delays = rhythm(power, Math.max(6000, tapped + DURATION - PAUSE - FALL - next));
+  const delays = rhythm(power, Math.max(4000, tapped + duration - PAUSE - FALL - next));
   const ticks = delays.length;
   const order = lineup(faces.map((p) => p.id), result.winner, ticks);
   let shown = null;

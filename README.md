@@ -10,7 +10,7 @@ Estrazione dei regali di Natale, pensata per telefono e tablet. Le schede dei pa
 
 Nel primo giro chi ha già vinto è sfocato e barrato. Quando hanno vinto tutti si riparte tutti in gioco per i regali che restano. Anche nel secondo giro ognuno vince al massimo una volta; per permettere più vittorie c'è un'opzione nelle regole. "Annulla l'ultima" e "Azzera tutto" servono per le prove prima della serata.
 
-Il vincitore lo sceglie il server. L'estrazione dura sempre circa 8 secondi e mezzo: l'intensità cambia solo la velocità con cui girano le schede. Su iPhone e iPad i suoni si sentono solo se la modalità silenziosa è disattivata.
+Il vincitore lo sceglie il server. L'estrazione dura dai 6 agli 8 secondi, a caso: l'intensità cambia solo la velocità con cui girano le schede. Su iPhone e iPad i suoni si sentono solo se la modalità silenziosa è disattivata.
 
 ## Installazione sul VPS
 
